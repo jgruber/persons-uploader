@@ -1490,12 +1490,29 @@ _NO_CACHE_HEADERS = {
 }
 
 
+def _download_version() -> str:
+    """A fingerprint of everything a sync downloads (`/download`, `?emergency_contacts`,
+    `?tags`). It hashes the files themselves, so it changes on any upload, deletion or
+    restore, and only then. The tag files are the same set `/download?tags` serves."""
+    digest = hashlib.sha256()
+    for path in [UPLOAD_DIR / "Persons.csv", UPLOAD_DIR / emergency.FILENAME,
+                 *sorted(UPLOAD_DIR.glob("*.json"))]:
+        if path.is_file():
+            data = path.read_bytes()
+            digest.update(path.name.encode() + b"\0" + str(len(data)).encode() + b"\0" + data)
+    return digest.hexdigest()
+
+
 @app.get("/download")
 async def download(
     user: dict = Depends(require_auth),
     tags: Optional[str] = Query(default=None),
     emergency_contacts: Optional[str] = Query(default=None),
+    version: Optional[str] = Query(default=None),
 ):
+    if version is not None:
+        return JSONResponse({"version": _download_version()}, headers=_NO_CACHE_HEADERS)
+
     if emergency_contacts is not None:
         persons, contacts = UPLOAD_DIR / "Persons.csv", UPLOAD_DIR / emergency.FILENAME
         if not contacts.exists():

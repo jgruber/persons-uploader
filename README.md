@@ -81,6 +81,7 @@ uvicorn main:app --reload
 | `POST` | `/upload?emergency_contacts` | Uploader | Upload `Emergency-Contacts.csv` (notes dropped) |
 | `DELETE` | `/upload/emergency_contacts` | Uploader | Delete the emergency contacts |
 | `GET` | `/download?emergency_contacts` | Any | Emergency contacts linked to persons (JSON) |
+| `GET` | `/download?version` | Any | `{"version": "<sha256>"}` fingerprint of everything a sync downloads |
 | `GET` | `/admin` | Uploader | User management |
 | `POST` | `/admin/users/add` | Uploader | Create user |
 | `POST` | `/admin/users/{username}/delete` | Uploader | Delete user |
@@ -114,6 +115,14 @@ SELECT p.display_name, e.contact_order, e.name, e.relationship, e.mobile, e.phon
 The table is in `/download/database`; `GET /download?emergency_contacts` returns the linked contacts
 as JSON for congregation-directory; agents get them in `get_person` with the `contact_details`
 scope.
+
+## Skipping unchanged syncs
+
+`GET /download?version` returns `{"version": "<sha256 hex>"}`, a hash of the contents of
+`Persons.csv`, `Emergency-Contacts.csv` and the tag files (the same set `/download?tags` serves).
+It changes whenever any of them is uploaded, changed, deleted or restored, and stays the same
+otherwise, so a client can compare it with the value saved after its last successful sync and skip
+the three downloads when it matches. It needs the same login as the other downloads.
 
 ## Change history
 
